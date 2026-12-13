@@ -525,7 +525,7 @@
       <div class="flow-node">
         <span class="badge badge-emilia">Stage 2</span>
         <h4>5-GPU Clean &amp; Separate</h4>
-        <p>DeepFilterNet3 + CUDA <code>torchaudio</code> DSP + Quality Gate + 24 kHz Stereo <code>pyannote</code></p>
+        <p>DeepFilterNet3 + CUDA <code>torchaudio</code> DSP + Quality Gate + 24 kHz Stereo <code>Nemotron-3-Diarization</code></p>
       </div>
       <div class="flow-arrow">→</div>
       <div class="flow-node">
@@ -591,14 +591,84 @@
         <p class="card-notes">Reject any clip failing <code>SNR &gt;= 30.0 dB</code> OR <code>pause_p10 &lt;= -52.0 dBFS</code>, guaranteeing a studio-grade silence floor and zero hiss or clipping.</p>
       </div>
       <div class="step-card">
-        <div class="step-head"><span class="step-num">Step 2.5</span><h3>Full 24 kHz Stereo Separation</h3></div>
-        <p class="card-notes"><strong>Strictly NO 8 kHz SepFormer.</strong> Runs <code>pyannote/speaker-diarization-3.1</code> in bounded 10-minute windows (<code>segmentation_batch_size=64</code>, <code>embedding_batch_size=64</code>). Non-overlapping 2-speaker turns route to Left (Speaker A) &amp; Right (Speaker B) (<code>stereo</code>); long single-speaker segments save as <code>mono</code>.</p>
+        <div class="step-head"><span class="step-num">Step 2.5</span><h3>Full 24 kHz Stereo Separation (<code>nvidia/Nemotron-3-Diarization</code>)</h3></div>
+        <p class="card-notes"><strong>Strictly NO 8 kHz SepFormer.</strong> Keeps the clean <code>24 kHz</code> DeepFilterNet3 waveform intact and passes a temporary <code>16 kHz</code> mono copy into <code>nvidia/Nemotron-3-Diarization</code> (native <code>transformers 5.27.0</code>, OpenMDW-1.1, zero extra dependencies). Outputs <code>10 ms</code> frame-level speaker probabilities (<code>[T, 8]</code>, up to 8 speakers with native overlap detection), downsampled <code>8:1</code> to align 1-to-1 with <code>80 ms</code> (<code>12.5 Hz</code>) Mimi 16cb frames. The clean non-overlapping 2-speaker mask is applied back onto the original <code>24 kHz</code> waveform to route Speaker A (Left) / Speaker B (Right) <code>stereo</code> + clean <code>mono</code> segments.</p>
       </div>
       <div class="step-card">
         <div class="step-head"><span class="step-num">Step 2.6</span><h3>Batched Mimi 16cb Tokenization</h3></div>
         <p class="card-notes">Mini-batch GPU encoding (<code>batch_size=16–32</code>) producing compact <code>.npy</code> tensors: Stereo <code>[T, 32]</code> and Mono <code>[T, 16]</code>. At ~1.5–3 MB/hr, all <strong>5,000 clean hours fit in ~10–12 GB</strong> on <code>JaiJaya/telugu-s2s-v2-16cb</code>.</p>
       </div>
     </div>
+
+    <div class="card" style="margin-top: 1rem;">
+      <div class="step-head"><span class="step-num">Benchmark</span><h3>Stage 2 Diarization Winner: <code>nvidia/Nemotron-3-Diarization</code></h3></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin: 0.75rem 0 1rem;">
+        <div style="padding: 0.75rem; border-radius: 8px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
+          <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8;">VoiceArena Diarization-Bench</div>
+          <div style="font-size: 1.15rem; font-weight: 700; margin-top: 0.2rem;">#1 Overall</div>
+          <div class="card-notes" style="margin-top: 0.2rem;"><code>14.72%</code> DER @ 0 ms collar · <code>8.8%</code> DER @ 100 ms collar</div>
+        </div>
+        <div style="padding: 0.75rem; border-radius: 8px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25);">
+          <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8;">RTX 3060 5-Min Telugu (<code>yt_raw_00225.tar</code>)</div>
+          <div style="font-size: 1.15rem; font-weight: 700; margin-top: 0.2rem;">0.92s (326.1× Real-Time)</div>
+          <div class="card-notes" style="margin-top: 0.2rem;"><code>RTF = 0.0031</code> · Peak VRAM <code>432.9 MiB</code> · 2 speakers, <code>4.20%</code> overlap</div>
+        </div>
+        <div style="padding: 0.75rem; border-radius: 8px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25);">
+          <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8;">Zero-Dependency Integration</div>
+          <div style="font-size: 1.15rem; font-weight: 700; margin-top: 0.2rem;"><code>transformers 5.27.0</code> Native</div>
+          <div class="card-notes" style="margin-top: 0.2rem;">OpenMDW-1.1 · Massive VRAM headroom on RTX 3060 (12 GB) &amp; Kaggle T4 (16 GB)</div>
+        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>VoiceArena DER (0ms / 100ms)</th>
+              <th>License</th>
+              <th>Output &amp; 80 ms Mimi Fit</th>
+              <th>Install Complexity</th>
+              <th>5-Min Telugu Benchmark (RTX 3060)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>nvidia/Nemotron-3-Diarization</code></strong></td>
+              <td><strong>14.72% / 8.8%</strong> (#1)</td>
+              <td>OpenMDW-1.1</td>
+              <td><code>10 ms</code> probs (<code>8:1</code> → <code>80 ms</code>), 8 spk + overlap</td>
+              <td><strong>Zero</strong> (<code>transformers 5.27.0</code>)</td>
+              <td><strong>0.92s</strong> (<strong>326.1× RT</strong>), <strong>432.9 MiB</strong> VRAM, 2 spk, 4.20% overlap</td>
+            </tr>
+            <tr>
+              <td><code>nvidia/diar_streaming_sortformer_4spk-v2.1</code></td>
+              <td>Superseded by Nemotron-3</td>
+              <td>NVIDIA Open</td>
+              <td>80 ms encoder / 10 ms output, 4 spk</td>
+              <td>High (<code>nemo_toolkit</code>)</td>
+              <td>Not needed (superseded)</td>
+            </tr>
+            <tr>
+              <td><code>pyannote/speaker-diarization-community-1</code></td>
+              <td>~17–26% (AMI/DIHARD)</td>
+              <td>CC-BY-4.0 (Gated)</td>
+              <td>Segment-based (post-process to 80 ms)</td>
+              <td>Medium (<code>pyannote 4.x</code> + <code>torchcodec</code>)</td>
+              <td>Not run (requires <code>.venv</code> upgrade)</td>
+            </tr>
+            <tr>
+              <td><code>pyannote/speaker-diarization-3.1</code> (Rejected)</td>
+              <td>~18.8–28.5% (AMI/DIHARD)</td>
+              <td>MIT / Gated HF</td>
+              <td>Segment-based</td>
+              <td>Broken in <code>.venv</code> (<code>use_auth_token</code> error)</td>
+              <td>Failed in <code>.venv</code> (<code>huggingface_hub</code> mismatch)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card" style="margin-top: 1rem;">
       <div class="step-head"><span class="step-num">Step 2.7</span><h3>Enriched Output Metadata</h3></div>
       <p class="card-notes" style="margin-bottom: 0.5rem;">Preserves all Stage 1 source metadata and appends acoustic, diarization, and provenance fields:</p>
@@ -723,7 +793,7 @@
         </div>
         <ul class="bullet-list">
           <li><strong>Processing:</strong> <code>DeepFilterNet3</code> (48 kHz) → CUDA <code>24 kHz</code> resample + <code>80 Hz HPF</code> + <code>0.92 Soft-Knee Limiter</code>.</li>
-          <li><strong>Diarization (<code>pyannote 3.1</code>):</strong> <code>0.0–14.2s</code> Speaker A (Left) → <code>14.2–29.8s</code> Speaker B (Right) → clean stereo waveform tensor <code>(2, 720000)</code> float32 (<code>~5.76 MB</code>).</li>
+          <li><strong>Diarization (<code>nvidia/Nemotron-3-Diarization</code>):</strong> <code>10 ms</code> frame probabilities (<code>[T, 8]</code>) → <code>8:1</code> downsample to <code>80 ms</code> (<code>12.5 Hz</code>) Mimi grid → <code>0.0–14.2s</code> Speaker A (Left) → <code>14.2–29.8s</code> Speaker B (Right) → clean stereo waveform tensor <code>(2, 720000)</code> float32 (<code>~5.76 MB</code>).</li>
         </ul>
         <div class="gate-badges">
           <span class="gate-pass">SNR = 38.4 dB (&gt;= 30.0 PASS)</span>
