@@ -138,6 +138,48 @@
   .bullet-list strong { color: var(--text); }
   .roadmap-list { list-style: none; padding: 0; display: grid; gap: 0.75rem; margin-top: 0.75rem; }
   .roadmap-item {
+    display: flex; align-items: flex-start; gap: 0.75rem;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1.1rem;
+  }
+  .callout-box {
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0 1.25rem;
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+  .code-block {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--text);
+    margin: 0.6rem 0;
+    white-space: pre;
+  }
+  .walkthrough-stack { display: grid; gap: 1.1rem; margin-top: 1rem; }
+  .stage-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+  .stage-header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .gate-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+  .gate-pass {
+    font-size: 0.76rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 6px;
+    background: rgba(16, 185, 129, 0.15); color: var(--accent-3); border: 1px solid rgba(16, 185, 129, 0.35);
+  }
     background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
     padding: 0.9rem 1.1rem; display: flex; gap: 0.75rem; align-items: flex-start;
   }
@@ -639,6 +681,172 @@
         <div><strong>Reclaim Disk &amp; Train:</strong> Clean up local raw shards to reclaim ~250+ GB disk space and begin S2S model training.</div>
       </li>
     </ul>
+
+    <h3 class="blueprint-sub">6. 1-Sample End-to-End Data Walkthrough (Raw → Cleaned → Final Labels)</h3>
+    <p class="lead" style="margin-bottom: 0.75rem;">Concrete 1-Sample Walkthrough: Raw Audio → Cleaned Stereo → Final Training Labels</p>
+
+    <div class="callout-box">
+      <strong>Key Insight — Zero Text Transcripts Required as Labels:</strong> Full-duplex Speech-to-Speech (Moshi-style) requires <strong>zero text transcripts as labels</strong>. The discrete Mimi 16-codebook audio tokens themselves act as both autoregressive input (<code>X = tokens[:-1]</code>) and next-frame target labels (<code>Y = tokens[1:]</code>) at <strong>12.5 Hz (1 frame = 80 ms)</strong> over a <strong>2,048-token vocabulary per codebook</strong>.
+    </div>
+
+    <div class="walkthrough-stack">
+      <div class="stage-card">
+        <div class="stage-header">
+          <div>
+            <span class="paradigm-tag tag-caramel" style="margin-bottom: 0;">Stage 1</span>
+            <h3 style="display: inline-block; margin: 0 0 0 0.5rem;">Raw Archive Sample (<code>shards/yt_raw_00418.tar</code>)</h3>
+          </div>
+          <span class="badge badge-telugu">0% Re-encoding Loss</span>
+        </div>
+        <ul class="bullet-list">
+          <li><strong>File:</strong> <code>dUE32txasXI.opus</code> (48 kHz native Opus, <code>4007.2s</code>, <code>47.9 MB</code>, 0% re-encoding loss).</li>
+          <li><strong>Raw <code>metadata.jsonl</code> snippet:</strong></li>
+        </ul>
+        <pre class="code-block">{
+  "video_id": "dUE32txasXI",
+  "channel_name": "TeluguPodcastsOfficial",
+  "duration_sec": 4007.2,
+  "codec": "opus",
+  "sample_rate": 48000,
+  "bitrate_kbps": 98.0,
+  "shard_name": "yt_raw_00418.tar"
+}</pre>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-header">
+          <div>
+            <span class="paradigm-tag tag-haru" style="margin-bottom: 0;">Stage 2</span>
+            <h3 style="display: inline-block; margin: 0 0 0 0.5rem;">Cleaned &amp; Diarized 30s Stereo Clip (In-Memory GPU)</h3>
+          </div>
+          <span class="badge badge-haru">In-Memory Only</span>
+        </div>
+        <ul class="bullet-list">
+          <li><strong>Processing:</strong> <code>DeepFilterNet3</code> (48 kHz) → CUDA <code>24 kHz</code> resample + <code>80 Hz HPF</code> + <code>0.92 Soft-Knee Limiter</code>.</li>
+          <li><strong>Diarization (<code>pyannote 3.1</code>):</strong> <code>0.0–14.2s</code> Speaker A (Left) → <code>14.2–29.8s</code> Speaker B (Right) → clean stereo waveform tensor <code>(2, 720000)</code> float32 (<code>~5.76 MB</code>).</li>
+        </ul>
+        <div class="gate-badges">
+          <span class="gate-pass">SNR = 38.4 dB (&gt;= 30.0 PASS)</span>
+          <span class="gate-pass">pause_p10 = -64.2 dBFS (&lt;= -52.0 PASS)</span>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-header">
+          <div>
+            <span class="paradigm-tag tag-emilia" style="margin-bottom: 0;">Stage 3</span>
+            <h3 style="display: inline-block; margin: 0 0 0 0.5rem;">Final Tokenized Data &amp; Training Labels (<code>JaiJaya/telugu-s2s-v2-16cb</code>)</h3>
+          </div>
+          <span class="badge badge-emilia">5.76 MB → 24 KB (240x Compression)</span>
+        </div>
+        <ul class="bullet-list">
+          <li><strong>Compression Highlight:</strong> <code>5.76 MB</code> waveform → <strong><code>24 KB</code> <code>.npy</code> token matrix (<code>240x</code> compression!)</strong>.</li>
+          <li><strong>Exact <code>.npy</code> Tensor Preview (<code>dUE32txasXI_seg0014.npy</code>):</strong> <code>shape = (375, 32)</code>, <code>dtype = int16</code>, <code>375 frames = 30s × 12.5 Hz</code>. Columns <code>0..15</code> = Speaker A (<code>CB0</code> Semantic distilled from WavLM, <code>CB1..15</code> Acoustic) and Columns <code>16..31</code> = Speaker B (<code>CB0</code> Semantic, <code>CB1..15</code> Acoustic).</li>
+        </ul>
+
+        <div class="table-wrap" style="margin: 0.75rem 0;">
+          <table>
+            <thead>
+              <tr>
+                <th>Frame (Time)</th>
+                <th>Spk A <code>CB0</code> (Sem)</th>
+                <th>Spk A <code>CB1..15</code> (Acoustic)</th>
+                <th>Spk B <code>CB0</code> (Sem)</th>
+                <th>Spk B <code>CB1..15</code> (Acoustic)</th>
+                <th>Turn State</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>177</code> (14.16s)</td>
+                <td><code>1042</code></td>
+                <td><code>[318, 1904, ..., 77]</code></td>
+                <td><code>0</code> (silence)</td>
+                <td><code>[12, 4, ..., 9]</code></td>
+                <td>Speaker A active (Left)</td>
+              </tr>
+              <tr>
+                <td><code>178</code> (14.24s)</td>
+                <td><code>1042</code></td>
+                <td><code>[201, 88, ..., 14]</code></td>
+                <td><code>1875</code></td>
+                <td><code>[642, 1120, ..., 503]</code></td>
+                <td><strong>Turn Switch (A → B)</strong></td>
+              </tr>
+              <tr>
+                <td><code>179</code> (14.32s)</td>
+                <td><code>0</code> (silence)</td>
+                <td><code>[8, 15, ..., 3]</code></td>
+                <td><code>1879</code></td>
+                <td><code>[719, 1402, ..., 891]</code></td>
+                <td>Speaker B active (Right)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0.75rem;"><strong>Final Training Input vs Labels:</strong></p>
+        <pre class="code-block">X_input  = tokens[:-1, :]  # (374, 32) past context
+Y_labels = tokens[1:,  :]  # (374, 32) next-80ms ground-truth labels (2048-way Cross-Entropy per codebook)</pre>
+
+        <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0.75rem;"><strong>Final Enriched <code>metadata.jsonl</code>:</strong></p>
+        <pre class="code-block">{
+  "clip_id": "dUE32txasXI_seg0014",
+  "audio_type": "stereo",
+  "duration_sec": 30.0,
+  "sample_rate": 24000,
+  "frame_rate_hz": 12.5,
+  "codebooks_per_channel": 16,
+  "tensor_shape": [375, 32],
+  "snr_db": 38.4,
+  "pause_p10_dbfs": -64.2,
+  "speaker_count": 2,
+  "turns_per_min": 4.0,
+  "overlap_ratio": 0.02,
+  "source_video_id": "dUE32txasXI",
+  "source_raw_shard": "yt_raw_00418.tar",
+  "worker_id": "kaggle_t4_worker_02"
+}</pre>
+      </div>
+    </div>
+
+    <h4 style="margin-top: 1.5rem; margin-bottom: 0.65rem; font-size: 1rem;">Quick Comparison Strip (Before vs After)</h4>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Stage</th>
+            <th>Format</th>
+            <th>Sample / Frame Rate</th>
+            <th>Size (30s Clip)</th>
+            <th>Usability for S2S Training</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Raw 30s Clip</strong></td>
+            <td>Mono Opus (<code>.opus</code>)</td>
+            <td>48 kHz</td>
+            <td>~0.36 MB</td>
+            <td>Not usable directly (unfiltered noise, single mixed channel, no labels)</td>
+          </tr>
+          <tr>
+            <td><strong>Cleaned 30s Waveform</strong></td>
+            <td>Stereo Float32 Tensor <code>(2, 720000)</code></td>
+            <td>24 kHz</td>
+            <td>5.76 MB</td>
+            <td>Clean &amp; diarized, but 240× too large for disk/I/O-bound training</td>
+          </tr>
+          <tr>
+            <td><strong>Final Tokenized <code>.npy</code></strong></td>
+            <td><code>int16</code> Matrix <code>(375, 32)</code></td>
+            <td>12.5 Hz (80 ms/frame)</td>
+            <td><strong>24 KB</strong></td>
+            <td><strong>Training-ready</strong> (<code>X = [:-1]</code>, <code>Y = [1:]</code>, zero text labels needed)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <footer>
