@@ -99,6 +99,55 @@
   .channel-tag { font-size: 0.75rem; color: var(--muted); }
   .card-notes { font-size: 0.85rem; color: var(--muted); flex-grow: 1; }
   audio { width: 100%; height: 38px; margin-top: 0.25rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.25rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+  .mono, code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82em;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 0.1rem 0.35rem;
+    border-radius: 5px;
+    color: var(--accent);
+  }
+  .flow-row {
+    display: flex; align-items: stretch; gap: 0.75rem; flex-wrap: wrap; margin: 1.25rem 0;
+  }
+  .flow-node {
+    flex: 1 1 200px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem; position: relative;
+  }
+  .flow-node h4 { font-size: 0.92rem; margin-bottom: 0.35rem; color: var(--text); }
+  .flow-node p { font-size: 0.82rem; color: var(--muted); margin: 0; }
+  .flow-arrow {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent); font-weight: 700; font-size: 1.25rem; padding: 0 0.15rem;
+  }
+  .step-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .step-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem;
+  }
+  .step-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+  .step-num {
+    background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px;
+  }
+  .blueprint-sub { margin-top: 2.25rem; margin-bottom: 0.85rem; font-size: 1.18rem; color: var(--text); }
+  .bullet-list { padding-left: 1.2rem; color: var(--muted); font-size: 0.88rem; }
+  .bullet-list li { margin-bottom: 0.4rem; }
+  .bullet-list strong { color: var(--text); }
+  .roadmap-list { list-style: none; padding: 0; display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+  .roadmap-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 0.9rem 1.1rem; display: flex; gap: 0.75rem; align-items: flex-start;
+  }
+  .roadmap-check {
+    width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--accent-3);
+    background: rgba(16, 185, 129, 0.12); color: var(--accent-3);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; font-weight: 700; flex-shrink: 0; margin-top: 0.1rem;
+  }
+  @media (max-width: 768px) { .flow-arrow { transform: rotate(90deg); width: 100%; padding: 0.25rem 0; } }
   footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-top: 2rem; border-top: 1px solid var(--border); }
 </style>
 </head>
@@ -112,6 +161,7 @@
     <a href="#datasets">Datasets</a>
     <a href="#audio">Audio Studio</a>
     <a href="#decision">Decision Matrix</a>
+    <a href="#telugu-v2">Telugu V2 Blueprint</a>
   </div>
   <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
 </nav>
@@ -390,6 +440,205 @@
         <p class="card-notes"><strong>Pick EmiliaDuplex + Mimi-8/16</strong> for data curation: native stereo L/R separation with explicit overlap/yield labels.</p>
       </div>
     </div>
+  </section>
+
+  <section id="telugu-v2">
+    <h2>Telugu Speech-to-Speech (S2S) V2 — 5,000-Hour Dataset Preparation Blueprint</h2>
+    <p class="lead">
+      End-to-end, quality-first data engineering pipeline targeting <strong>5,000 clean, tokenized hours</strong> (24 kHz, 16-codebook Mimi) for natural, full-duplex Telugu Speech-to-Speech modeling.
+    </p>
+
+    <h3 class="blueprint-sub">1. Overview &amp; 5,000-Hour Quality-First Data Mix</h3>
+    <div class="grid-3">
+      <div class="card">
+        <span class="paradigm-tag tag-caramel">75–80% · ~3,500–4,000h</span>
+        <h3>Native 48 kHz YouTube Podcasts</h3>
+        <p class="card-notes">25 curated Telugu studio podcasts &amp; 1-on-1 interviews featuring natural turn-taking, low background music, and native Stereo 2-speaker dialogue.</p>
+      </div>
+      <div class="card">
+        <span class="paradigm-tag tag-emilia">20–25% · ~1,000–1,500h</span>
+        <h3>Filtered HF Telugu Corpora</h3>
+        <p class="card-notes">High-quality studio &amp; dialect datasets (<code>SYSPIN</code>, <code>IndicTTS</code>, <code>IndicVoices</code>, <code>Vaani</code>) for regional dialect diversity and clean diction.</p>
+      </div>
+      <div class="card">
+        <span class="paradigm-tag tag-haru">Architecture Decision</span>
+        <h3>Strictly Decoupled 2-Stage Pipeline</h3>
+        <p class="card-notes">Separates <strong>Stage 1 (Raw Audio Archiver)</strong> from <strong>Stage 2 (Multi-GPU Cleaning &amp; Tokenization)</strong> to eliminate CPU thermal throttling, YouTube IP blocks on cloud GPUs, and GPU starvation.</p>
+      </div>
+    </div>
+
+    <div class="flow-row" aria-label="Telugu S2S V2 Pipeline Flow">
+      <div class="flow-node">
+        <span class="badge badge-caramel">Stage 1</span>
+        <h4>Raw Audio Archiver</h4>
+        <p><code>yt-dlp</code> + <code>ffmpeg -c:a copy</code> → 48 kHz Opus (~6,800–7,000h raw) + SQLite <code>state.db</code></p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <span class="badge badge-haru">Storage</span>
+        <h4>Hybrid Raw Archive</h4>
+        <p>Shards <code>00001–00223</code> on HF (<code>1,770h</code>) + Shards <code>00224+</code> in <code>local_shards/</code></p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <span class="badge badge-emilia">Stage 2</span>
+        <h4>5-GPU Clean &amp; Separate</h4>
+        <p>DeepFilterNet3 + CUDA <code>torchaudio</code> DSP + Quality Gate + 24 kHz Stereo <code>pyannote</code></p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <span class="badge badge-telugu">Output</span>
+        <h4>Mimi 16cb Tokens</h4>
+        <p>Batched <code>.npy</code> (<code>[T,32]</code> / <code>[T,16]</code>) · 5,000h in ~10–12 GB on <code>JaiJaya/telugu-s2s-v2-16cb</code></p>
+      </div>
+    </div>
+
+    <h3 class="blueprint-sub">2. Stage 1 — Raw Audio &amp; Rich Metadata Archiving (Zero Quality Loss)</h3>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Ingestion, Format &amp; Crash-Safe Resume</h3>
+        <ul class="bullet-list">
+          <li><strong>Tooling:</strong> <code>yt-dlp</code> + <code>ffmpeg</code> (<code>-c:a copy</code> remux, zero re-encoding) + <code>ffprobe</code> + SQLite (<code>state.db</code>) for crash-safe resume.</li>
+          <li><strong>Native Format:</strong> YouTube <strong>48 kHz Opus</strong> (~46 MB/hr — 100% original quality, ~8× smaller than WAV, &lt;15% CPU load, ~43°C cool operation).</li>
+          <li><strong>Filtering:</strong> Dynamic <code>channels.txt</code> ingestion (no 50-video cap), automatically skipping Shorts and promos <code>&lt; 600s</code>.</li>
+          <li><strong>Hybrid Storage Strategy:</strong> First 223 shards (1,770h, 82.8 GB) archived on private HF (<code>JaiJaya/telugu-s2s-raw-audio</code>); remaining shards stored in <strong>100% Local-Only Mode</strong> (<code>local_shards/</code>, continuing shard IDs <code>00224+</code> with zero collisions and a 40 GB free-disk safety guard).</li>
+          <li><strong>Raw Target:</strong> ~6,800–7,000 raw hours (~25–30% rejection buffer to yield 5,000 clean hours).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Rich Per-File Metadata Schema</h3>
+        <p class="card-notes" style="margin-bottom: 0.65rem;">
+          Written to <code>metadata.jsonl</code> inside every <code>.tar</code> shard and mirrored to standalone <code>metadata/yt_raw_XXXXX.jsonl</code> index files:
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+          <code>video_id</code>
+          <code>channel_name</code>
+          <code>channel_handle</code>
+          <code>title</code>
+          <code>url</code>
+          <code>duration_sec</code>
+          <code>upload_date</code>
+          <code>view_count</code>
+          <code>codec</code>
+          <code>sample_rate</code>
+          <code>audio_channels</code>
+          <code>bitrate_kbps</code>
+          <code>filesize_bytes</code>
+          <code>sha256</code>
+          <code>shard_name</code>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="blueprint-sub">3. Stage 2 — GPU Audio Cleaning, Stereo Separation &amp; Mimi 16-Codebook Tokenization</h3>
+    <div class="step-list">
+      <div class="step-card">
+        <div class="step-head"><span class="step-num">Step 2.1</span><h3>Decode</h3></div>
+        <p class="card-notes">Decode <code>.opus</code> → 48 kHz float32 audio using <code>ffmpeg -threads 1</code> for deterministic, low-overhead I/O.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-head"><span class="step-num">Step 2.2</span><h3>Neural Denoising</h3></div>
+        <p class="card-notes"><code>DeepFilterNet3</code> (48 kHz post-filter) processed in <strong>180-second chunks with 1.0s crossfade</strong> under <code>torch.inference_mode()</code> to prevent CUDA OOM.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-head"><span class="step-num">Step 2.3</span><h3>GPU-Accelerated DSP</h3></div>
+        <p class="card-notes">Moved from CPU <code>scipy</code> to CUDA <code>torchaudio</code>: Resample <code>48 kHz → 24 kHz</code> (<code>torchaudio.functional.resample</code>), <code>80 Hz</code> High-Pass Filter (<code>highpass_biquad</code>), and <code>C1 Soft-Knee Limiter</code> (<code>ceiling &lt;= 0.92</code>).</p>
+      </div>
+      <div class="step-card">
+        <div class="step-head"><span class="step-num">Step 2.4</span><h3>Hard Acoustic Quality Gate</h3></div>
+        <p class="card-notes">Reject any clip failing <code>SNR &gt;= 30.0 dB</code> OR <code>pause_p10 &lt;= -52.0 dBFS</code>, guaranteeing a studio-grade silence floor and zero hiss or clipping.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-head"><span class="step-num">Step 2.5</span><h3>Full 24 kHz Stereo Separation</h3></div>
+        <p class="card-notes"><strong>Strictly NO 8 kHz SepFormer.</strong> Runs <code>pyannote/speaker-diarization-3.1</code> in bounded 10-minute windows (<code>segmentation_batch_size=64</code>, <code>embedding_batch_size=64</code>). Non-overlapping 2-speaker turns route to Left (Speaker A) &amp; Right (Speaker B) (<code>stereo</code>); long single-speaker segments save as <code>mono</code>.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-head"><span class="step-num">Step 2.6</span><h3>Batched Mimi 16cb Tokenization</h3></div>
+        <p class="card-notes">Mini-batch GPU encoding (<code>batch_size=16–32</code>) producing compact <code>.npy</code> tensors: Stereo <code>[T, 32]</code> and Mono <code>[T, 16]</code>. At ~1.5–3 MB/hr, all <strong>5,000 clean hours fit in ~10–12 GB</strong> on <code>JaiJaya/telugu-s2s-v2-16cb</code>.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top: 1rem;">
+      <div class="step-head"><span class="step-num">Step 2.7</span><h3>Enriched Output Metadata</h3></div>
+      <p class="card-notes" style="margin-bottom: 0.5rem;">Preserves all Stage 1 source metadata and appends acoustic, diarization, and provenance fields:</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+        <code>audio_type (stereo|mono)</code>
+        <code>sample_rate=24000</code>
+        <code>codebooks=16</code>
+        <code>snr_db</code>
+        <code>pause_p10_dbfs</code>
+        <code>overlap_ratio</code>
+        <code>turns_per_min</code>
+        <code>speaker_count</code>
+        <code>source_raw_shard</code>
+        <code>worker_id</code>
+      </div>
+    </div>
+
+    <h3 class="blueprint-sub">4. Multi-GPU Execution &amp; Acceleration Plan (5 GPUs Parallel)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Worker / Environment</th>
+            <th>Hardware</th>
+            <th>Assigned Data / Shards</th>
+            <th>Execution &amp; Safety Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Kaggle GPU <code>default</code></strong><br><span class="channel-tag"><code>bisatijayasimha</code></span></td>
+            <td>T4 × 2</td>
+            <td>HF raw shards <code>00001–00075</code></td>
+            <td>Streams from <code>JaiJaya/telugu-s2s-raw-audio</code></td>
+          </tr>
+          <tr>
+            <td><strong>Kaggle GPU <code>acc1</code></strong><br><span class="channel-tag"><code>gkiri123</code></span></td>
+            <td>T4 × 2</td>
+            <td>HF raw shards <code>00076–00150</code></td>
+            <td>Parallel Stage 2 worker</td>
+          </tr>
+          <tr>
+            <td><strong>Kaggle GPU <code>acc2</code></strong><br><span class="channel-tag"><code>hkkiri</code></span></td>
+            <td>T4 × 2</td>
+            <td>HF raw shards <code>00151–00223</code></td>
+            <td>Parallel Stage 2 worker</td>
+          </tr>
+          <tr>
+            <td><strong>Local Workstation <code>worker3</code></strong></td>
+            <td>RTX 3060 12GB</td>
+            <td>Local shards <code>00224+</code></td>
+            <td>Zero network bottleneck + <code>x86_pkg_temp</code> thermal guard (<code>&gt;=82°C</code> pause, <code>&lt;=74°C</code> resume)</td>
+          </tr>
+          <tr>
+            <td><strong>Colab GPU</strong></td>
+            <td>Cloud GPU</td>
+            <td>Public HF Telugu corpora</td>
+            <td>Processes <code>SYSPIN</code>, <code>IndicTTS</code>, <code>IndicVoices</code>, <code>Vaani</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="blueprint-sub">5. Execution Roadmap &amp; Next Steps</h3>
+    <ul class="roadmap-list">
+      <li class="roadmap-item">
+        <span class="roadmap-check">1</span>
+        <div><strong>Complete Stage 1 Raw Archive:</strong> Reach ~6,800–7,000 raw hours in local storage (<code>local_shards/</code>) with the 40 GB free-disk safety guard active.</div>
+      </li>
+      <li class="roadmap-item">
+        <span class="roadmap-check">2</span>
+        <div><strong>Launch Stage 2A &amp; Stage 2B:</strong> Run Stage 2A across the 4 parallel YouTube workers (3 Kaggle T4×2 + Local RTX 3060) and Stage 2B on Colab GPU for public HF Telugu datasets.</div>
+      </li>
+      <li class="roadmap-item">
+        <span class="roadmap-check">3</span>
+        <div><strong>Verify Tokenized Dataset:</strong> Audit final shard counts, Stereo/Mono hour split, and <code>snr_db</code> / <code>pause_p10_dbfs</code> distributions on <code>JaiJaya/telugu-s2s-v2-16cb</code>.</div>
+      </li>
+      <li class="roadmap-item">
+        <span class="roadmap-check">4</span>
+        <div><strong>Reclaim Disk &amp; Train:</strong> Clean up local raw shards to reclaim ~250+ GB disk space and begin S2S model training.</div>
+      </li>
+    </ul>
   </section>
 
   <footer>
